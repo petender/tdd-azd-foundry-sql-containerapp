@@ -33,7 +33,7 @@ User → Container App (HTTPS)
 | AI Foundry (AIServices) | S0 — swedencentral |
 | GPT-5.4-mini deployment | Global Standard 30K TPM |
 | Azure SQL Server | (AAD-only) |
-| Azure SQL Database | GP_S_Gen5_1 Serverless |
+| Azure SQL Database | Basic, 5 DTUs |
 | Container Apps Environment | Consumption |
 | Container App | 0.5 vCPU / 1Gi, scale 0-5 |
 

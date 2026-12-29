@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "15373015246792047196"
+      "version": "0.50.24.23643",
+      "templateHash": "10092339637294865117"
     }
   },
   "parameters": {
@@ -115,8 +115,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "13793678849975900646"
+              "version": "0.50.24.23643",
+              "templateHash": "2751345188681011174"
             }
           },
           "parameters": {
@@ -3866,8 +3866,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "15952133817914913725"
+              "version": "0.50.24.23643",
+              "templateHash": "6187668312492680531"
             }
           },
           "parameters": {
@@ -9118,8 +9118,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "13129235516953888975"
+              "version": "0.50.24.23643",
+              "templateHash": "4075043398809894514"
             }
           },
           "parameters": {
@@ -9185,12 +9185,6 @@
                   },
                   "tags": {
                     "value": "[parameters('tags')]"
-                  },
-                  "administratorLogin": {
-                    "value": "sqladminlocal"
-                  },
-                  "administratorLoginPassword": {
-                    "value": "[uniqueString(resourceGroup().id, parameters('serverName'), 'sqladmin')]"
                   },
                   "administrators": {
                     "value": {
@@ -14613,8 +14607,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "17119686658315507434"
+              "version": "0.50.24.23643",
+              "templateHash": "17860666209456648272"
             }
           },
           "parameters": {
@@ -17866,8 +17860,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "8567375115782900900"
+              "version": "0.50.24.23643",
+              "templateHash": "11148398992781960627"
             }
           },
           "parameters": {
@@ -17919,7 +17913,7 @@
               "properties": {
                 "customSubDomainName": "[parameters('accountName')]",
                 "publicNetworkAccess": "Enabled",
-                "disableLocalAuth": false,
+                "disableLocalAuth": true,
                 "allowProjectManagement": true
               }
             },
@@ -18106,8 +18100,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "11234703524140183208"
+              "version": "0.50.24.23643",
+              "templateHash": "3233477557202389991"
             }
           },
           "parameters": {
@@ -19964,8 +19958,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "12819755596094960975"
+              "version": "0.50.24.23643",
+              "templateHash": "8211633440356660108"
             }
           },
           "parameters": {

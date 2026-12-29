@@ -116,7 +116,7 @@ Show that every AI query and SQL call is traced automatically via the `AddApplic
 
 Navigate to the SQL Database → **Compute + storage**.
 
-Show: GP_S_Gen5_1, min capacity 0.5 vCores, auto-pause after 60 minutes.
+Show: Basic 5 DTU, the smallest single-database DTU option.
 
 **Talking point**: Cost-optimised for demo workloads — the database pauses automatically when not in use, resuming transparently on first connection.
 
