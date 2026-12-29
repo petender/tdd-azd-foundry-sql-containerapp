@@ -4,8 +4,8 @@
   "metadata": {
     "_generator": {
       "name": "bicep",
-      "version": "0.41.2.15936",
-      "templateHash": "15373015246792047196"
+      "version": "0.50.24.23643",
+      "templateHash": "2225104657366820525"
     }
   },
   "parameters": {
@@ -115,8 +115,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "13793678849975900646"
+              "version": "0.50.24.23643",
+              "templateHash": "2751345188681011174"
             }
           },
           "parameters": {
@@ -3866,8 +3866,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "15952133817914913725"
+              "version": "0.50.24.23643",
+              "templateHash": "6187668312492680531"
             }
           },
           "parameters": {
@@ -9118,8 +9118,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "13129235516953888975"
+              "version": "0.50.24.23643",
+              "templateHash": "4075043398809894514"
             }
           },
           "parameters": {
@@ -9185,12 +9185,6 @@
                   },
                   "tags": {
                     "value": "[parameters('tags')]"
-                  },
-                  "administratorLogin": {
-                    "value": "sqladminlocal"
-                  },
-                  "administratorLoginPassword": {
-                    "value": "[uniqueString(resourceGroup().id, parameters('serverName'), 'sqladmin')]"
                   },
                   "administrators": {
                     "value": {
@@ -14613,8 +14607,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "17119686658315507434"
+              "version": "0.50.24.23643",
+              "templateHash": "17860666209456648272"
             }
           },
           "parameters": {
@@ -17866,8 +17860,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "8567375115782900900"
+              "version": "0.50.24.23643",
+              "templateHash": "18265323815067629088"
             }
           },
           "parameters": {
@@ -17919,7 +17913,7 @@
               "properties": {
                 "customSubDomainName": "[parameters('accountName')]",
                 "publicNetworkAccess": "Enabled",
-                "disableLocalAuth": false,
+                "disableLocalAuth": true,
                 "allowProjectManagement": true
               }
             },
@@ -18034,7 +18028,7 @@
               "metadata": {
                 "description": "AI Foundry Account endpoint"
               },
-              "value": "[reference(resourceId('Microsoft.CognitiveServices/accounts', parameters('accountName')), '2025-06-01').endpoint]"
+              "value": "[format('https://{0}.openai.azure.com/', parameters('accountName'))]"
             },
             "modelDeploymentName": {
               "type": "string",
@@ -18106,8 +18100,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "11234703524140183208"
+              "version": "0.50.24.23643",
+              "templateHash": "3233477557202389991"
             }
           },
           "parameters": {
@@ -19964,8 +19958,8 @@
           "metadata": {
             "_generator": {
               "name": "bicep",
-              "version": "0.41.2.15936",
-              "templateHash": "12819755596094960975"
+              "version": "0.50.24.23643",
+              "templateHash": "8211633440356660108"
             }
           },
           "parameters": {
@@ -20167,6 +20161,18 @@
         "description": "SQL Database name"
       },
       "value": "[reference(resourceId('Microsoft.Resources/deployments', format('sql-{0}-deploy', variables('uniqueSuffix'))), '2025-04-01').outputs.databaseName.value]"
+    },
+    "AZURE_SQL_SERVER_NAME": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('sql-{0}-deploy', variables('uniqueSuffix'))), '2025-04-01').outputs.resourceName.value]"
+    },
+    "AZURE_SQL_ADMIN_OBJECT_ID": {
+      "type": "string",
+      "value": "[parameters('principalId')]"
+    },
+    "AZURE_CONTAINER_APP_PRINCIPAL_ID": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.Resources/deployments', format('ca-{0}-deploy', variables('uniqueSuffix'))), '2025-04-01').outputs.principalId.value]"
     },
     "APPLICATIONINSIGHTS_CONNECTION_STRING": {
       "type": "string",

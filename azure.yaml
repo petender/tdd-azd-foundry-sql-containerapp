@@ -4,6 +4,16 @@ metadata:
 infra:
   provider: bicep
   path: ./infra
+hooks:
+  postprovision:
+    posix:
+      shell: sh
+      run: dotnet run --project ./scripts/SqlBootstrap/SqlBootstrap.csproj --configuration Release
+    windows:
+      shell: pwsh
+      run: |
+        & dotnet run --project ./scripts/SqlBootstrap/SqlBootstrap.csproj --configuration Release
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 services:
   web:
     project: ./src/LogisticsApp

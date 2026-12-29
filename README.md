@@ -1,10 +1,10 @@
 # Foundry SQL Container App — Logistics AI Demo
 
-A production-ready Azure demo scenario that combines:
+A demo scenario that combines:
 
 - **Azure AI Foundry** Hub + Project with GPT-5.4-mini deployment
 - **Azure Container Apps** hosting a .NET 10 Razor Pages logistics dashboard
-- **Azure SQL** (General Purpose Serverless, auto-pause) with managed identity auth
+- **Azure SQL** Basic (5 DTUs) with managed identity auth
 - **Azure Container Registry** for private image storage
 - **Application Insights** + Log Analytics for observability
 
@@ -33,7 +33,7 @@ User → Container App (HTTPS)
 | AI Foundry (AIServices) | S0 — swedencentral |
 | GPT-5.4-mini deployment | Global Standard 30K TPM |
 | Azure SQL Server | (AAD-only) |
-| Azure SQL Database | GP_S_Gen5_1 Serverless |
+| Azure SQL Database | Basic, 5 DTUs |
 | Container Apps Environment | Consumption |
 | Container App | 0.5 vCPU / 1Gi, scale 0-5 |
 
@@ -41,10 +41,12 @@ User → Container App (HTTPS)
 
 ## Prerequisites
 
-- [Azure Developer CLI (azd)](https://aka.ms/azd) ≥ 1.9
+- [Azure Developer CLI (azd)](https://aka.ms/azd) and Azure CLI (`az`)
 - Docker Desktop (for local image build)
 - .NET 10 SDK
 - Azure subscription with Contributor + User Access Administrator
+- A user account able to assign roles and configure SQL, signed in to both `azd` and `az` with the same subscription and identity
+- The public IPv4 address of the machine running the SQL bootstrap
 
 ---
 
@@ -52,12 +54,18 @@ User → Container App (HTTPS)
 
 ```bash
 azd auth login
+az login
 azd env new logistics-demo
 azd env set AZURE_LOCATION eastus2
+azd env set AZURE_SQL_ADMIN_IP <your-public-ipv4-address>
 azd up
 ```
 
-The `AI_FOUNDRY_ENDPOINT` and `SQL_SERVER` environment variables are automatically injected into the Container App.
+The postprovision hook temporarily adds the supplied IP to the SQL firewall, creates a database user for the Container App managed identity, grants data and schema roles, and removes the temporary rule. If cleanup fails, remove the named `Bootstrap-...` rule manually. The app creates and seeds its schema on startup; unavailable SQL now causes startup or requests to fail rather than displaying fabricated data. Allow time for identity and firewall propagation.
+
+The Container App environment uses dynamic outbound IPs, so this demo retains SQL's **Allow Azure services** firewall rule. This permits network connections from resources in any Azure subscription, not only yours; SQL authentication still applies. Use private networking and remove this broad rule before production. The web app has no user authentication and should not be exposed to untrusted users.
+
+The GlobalStandard model may process data outside the resource region; model availability and quota vary by subscription and region.
 
 ---
 
@@ -82,7 +90,7 @@ infra/                         Bicep IaC (AVM modules)
   modules/
     monitoring.bicep           Log Analytics + App Insights
     storage.bicep              Storage for AI Foundry
-    sql.bicep                  SQL Server + GP Serverless DB
+    sql.bicep                  SQL Server + Basic DB
     container-registry.bicep   ACR Standard
     ai-foundry.bicep           AI Foundry Hub + Project + GPT-5.4-mini
     container-apps.bicep       CAE + Container App
@@ -105,7 +113,7 @@ cd src/LogisticsApp
 dotnet run
 ```
 
-Without `AI_FOUNDRY_ENDPOINT` or `SQL_SERVER` set, the app falls back to in-memory demo data and disables AI features gracefully.
+Local execution requires `SQL_SERVER`, `SQL_DATABASE`, a SQL firewall rule for your machine, and an Entra identity authorized in the database. Configure `AI_FOUNDRY_ENDPOINT` for AI features. The postprovision hook removes its temporary SQL firewall rule, so local access needs a separate, explicitly managed rule.
 
 ---
 

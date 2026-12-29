@@ -1,5 +1,5 @@
 // AI Foundry Logistics Assistant — SQL Module
-// Azure SQL Server + Basic Database (smallest SKU, 5 DTU)
+// Azure SQL Server + Basic database (smallest DTU SKU, 5 DTU)
 
 @description('SQL Server name')
 param serverName string
@@ -32,8 +32,6 @@ module sqlServer 'br/public:avm/res/sql/server:0.10.0' = {
     name: serverName
     location: location
     tags: tags
-    administratorLogin: 'sqladminlocal'
-    administratorLoginPassword: uniqueString(resourceGroup().id, serverName, 'sqladmin')
     administrators: {
       administratorType: 'ActiveDirectory'
       azureADOnlyAuthentication: true
