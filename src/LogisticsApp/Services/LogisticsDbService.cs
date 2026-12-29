@@ -8,13 +8,10 @@ public class LogisticsDbService
 {
     private readonly string _server;
     private readonly string _database;
-    private readonly ILogger<LogisticsDbService> _logger;
-
-    public LogisticsDbService(IConfiguration config, ILogger<LogisticsDbService> logger)
+    public LogisticsDbService(IConfiguration config)
     {
         _server = config["SQL_SERVER"] ?? throw new InvalidOperationException("SQL_SERVER not configured");
         _database = config["SQL_DATABASE"] ?? throw new InvalidOperationException("SQL_DATABASE not configured");
-        _logger = logger;
     }
 
     private SqlConnection CreateConnection()
@@ -31,12 +28,18 @@ public class LogisticsDbService
 
     public async Task EnsureSchemaAsync()
     {
-        try
-        {
-            await using var conn = CreateConnection();
-            await conn.OpenAsync();
+        await using var conn = CreateConnection();
+        await conn.OpenAsync();
+        await using var transaction = (SqlTransaction)await conn.BeginTransactionAsync();
+        await using (var appLock = new SqlCommand("""
+            DECLARE @result int;
+            EXEC @result = sp_getapplock @Resource = 'LogisticsApp.Schema', @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction', @LockTimeout = 30000;
+            IF @result < 0 THROW 50000, 'Could not acquire schema initialization lock.', 1;
+            """, conn, transaction))
+            await appLock.ExecuteNonQueryAsync();
 
-            var ddl = """
+        var ddl = """
                 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name='Shipments')
                 CREATE TABLE Shipments (
                     ShipmentId INT PRIMARY KEY IDENTITY,
@@ -63,22 +66,17 @@ public class LogisticsDbService
                 );
                 """;
 
-            await using var cmd = new SqlCommand(ddl, conn);
-            await cmd.ExecuteNonQueryAsync();
+        await using var cmd = new SqlCommand(ddl, conn, transaction);
+        await cmd.ExecuteNonQueryAsync();
 
-            // Seed if empty
-            var countCmd = new SqlCommand("SELECT COUNT(*) FROM Shipments", conn);
-            var count = (int)(await countCmd.ExecuteScalarAsync() ?? 0);
-            if (count == 0)
-                await SeedDataAsync(conn);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Database not available — running in demo mode without SQL.");
-        }
+        await using var countCmd = new SqlCommand("SELECT COUNT(*) FROM Shipments", conn, transaction);
+        var count = (int)(await countCmd.ExecuteScalarAsync() ?? 0);
+        if (count == 0)
+            await SeedDataAsync(conn, transaction);
+        await transaction.CommitAsync();
     }
 
-    private static async Task SeedDataAsync(SqlConnection conn)
+    private static async Task SeedDataAsync(SqlConnection conn, SqlTransaction transaction)
     {
         var seed = """
             INSERT INTO Routes (Name, WaypointCount, EstimatedHours) VALUES
@@ -98,37 +96,29 @@ public class LogisticsDbService
                 (2, 'Delay Notification', 'Carrier reports 24-hour delay due to road closure on A2.', DATEADD(hour, -3, GETDATE()));
             """;
 
-        await using var cmd = new SqlCommand(seed, conn);
+        await using var cmd = new SqlCommand(seed, conn, transaction);
         await cmd.ExecuteNonQueryAsync();
     }
 
     public async Task<List<Shipment>> GetShipmentsAsync()
     {
         var list = new List<Shipment>();
-        try
+        await using var conn = CreateConnection();
+        await conn.OpenAsync();
+        await using var cmd = new SqlCommand(
+            "SELECT ShipmentId, Origin, Destination, Status, ExpectedDelivery, CarrierId FROM Shipments ORDER BY ShipmentId", conn);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
         {
-            await using var conn = CreateConnection();
-            await conn.OpenAsync();
-            await using var cmd = new SqlCommand(
-                "SELECT ShipmentId, Origin, Destination, Status, ExpectedDelivery, CarrierId FROM Shipments ORDER BY ShipmentId", conn);
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            list.Add(new Shipment
             {
-                list.Add(new Shipment
-                {
-                    ShipmentId = reader.GetInt32(0),
-                    Origin = reader.GetString(1),
-                    Destination = reader.GetString(2),
-                    Status = reader.GetString(3),
-                    ExpectedDelivery = reader.GetDateTime(4),
-                    CarrierId = reader.GetString(5)
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not fetch shipments — returning demo data.");
-            return GetDemoShipments();
+                ShipmentId = reader.GetInt32(0),
+                Origin = reader.GetString(1),
+                Destination = reader.GetString(2),
+                Status = reader.GetString(3),
+                ExpectedDelivery = reader.GetDateTime(4),
+                CarrierId = reader.GetString(5)
+            });
         }
         return list;
     }
@@ -136,39 +126,22 @@ public class LogisticsDbService
     public async Task<List<ShipmentException>> GetExceptionsAsync()
     {
         var list = new List<ShipmentException>();
-        try
+        await using var conn = CreateConnection();
+        await conn.OpenAsync();
+        await using var cmd = new SqlCommand(
+            "SELECT ExceptionId, ShipmentId, Type, Description, ReportedAt FROM Exceptions ORDER BY ReportedAt DESC", conn);
+        await using var reader = await cmd.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
         {
-            await using var conn = CreateConnection();
-            await conn.OpenAsync();
-            await using var cmd = new SqlCommand(
-                "SELECT ExceptionId, ShipmentId, Type, Description, ReportedAt FROM Exceptions ORDER BY ReportedAt DESC", conn);
-            await using var reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
+            list.Add(new ShipmentException
             {
-                list.Add(new ShipmentException
-                {
-                    ExceptionId = reader.GetInt32(0),
-                    ShipmentId = reader.GetInt32(1),
-                    Type = reader.GetString(2),
-                    Description = reader.GetString(3),
-                    ReportedAt = reader.GetDateTime(4)
-                });
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Could not fetch exceptions — returning demo data.");
+                ExceptionId = reader.GetInt32(0),
+                ShipmentId = reader.GetInt32(1),
+                Type = reader.GetString(2),
+                Description = reader.GetString(3),
+                ReportedAt = reader.GetDateTime(4)
+            });
         }
         return list;
     }
-
-    private static List<Shipment> GetDemoShipments() =>
-    [
-        new() { ShipmentId = 1, Origin = "Amsterdam", Destination = "Berlin", Status = "In Transit",
-                ExpectedDelivery = DateTime.UtcNow.AddDays(2), CarrierId = "DHL-EU-001" },
-        new() { ShipmentId = 2, Origin = "Rotterdam", Destination = "Warsaw", Status = "Delayed",
-                ExpectedDelivery = DateTime.UtcNow.AddDays(5), CarrierId = "FEDX-EU-042" },
-        new() { ShipmentId = 3, Origin = "Hamburg", Destination = "Milan", Status = "On Time",
-                ExpectedDelivery = DateTime.UtcNow.AddDays(1), CarrierId = "UPS-EU-007" }
-    ];
 }

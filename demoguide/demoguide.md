@@ -110,15 +110,15 @@ Navigate to the SQL Server → **Azure Active Directory** → show AAD-only auth
 
 Open Application Insights → **Live Metrics** or **Failures**.
 
-Show that every AI query and SQL call is traced automatically via the `AddApplicationInsightsTelemetry()` registration.
+Inspect the available request and failure telemetry. Verify dependency instrumentation before assuming every AI or SQL call is traced.
 
-### Step 4.3 — SQL Auto-Pause
+### Step 4.3 — SQL Pricing Tier
 
 Navigate to the SQL Database → **Compute + storage**.
 
 Show: Basic 5 DTU, the smallest single-database DTU option.
 
-**Talking point**: Cost-optimised for demo workloads — the database pauses automatically when not in use, resuming transparently on first connection.
+**Talking point**: Basic is a provisioned DTU tier; it does not auto-pause.
 
 ---
 
@@ -127,8 +127,8 @@ Show: Basic 5 DTU, the smallest single-database DTU option.
 1. **Azure AI Foundry** provides a managed, enterprise-grade AI hub — models, projects, and RBAC in one place
 2. **Managed Identity** eliminates credential management across all three services (SQL, ACR, AI Foundry)
 3. **Container Apps Consumption** tier scales to zero — pay only for actual usage
-4. **SQL Serverless** auto-pause means near-zero cost when idle — ideal for demos and dev/test
-5. **`azd up`** deploys the full stack in ~10 minutes — infra + build + push + deploy
+4. **SQL Basic** is a provisioned demo tier and incurs charges while deployed
+5. **`azd up`** provisions the stack and deploys the container after the SQL identity bootstrap
 
 ---
 

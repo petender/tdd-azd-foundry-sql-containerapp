@@ -129,7 +129,7 @@ output projectName string = aiProject.name
 output projectPrincipalId string = aiProject.identity.principalId
 
 @description('AI Foundry Account endpoint')
-output endpoint string = aiAccount.properties.endpoint
+output endpoint string = 'https://${accountName}.openai.azure.com/'
 
 @description('GPT model deployment name')
 output modelDeploymentName string = modelDeployment.name

@@ -1,7 +1,7 @@
 // AI Foundry Logistics Assistant — Main Orchestration
 // Azure AI Foundry Hub + Project + GPT-5.4-mini
 // Azure Container Apps (.NET 10 logistics web app)
-// Azure SQL Database (General Purpose Serverless)
+// Azure SQL Database (Basic)
 targetScope = 'resourceGroup'
 
 // ──────────────────────────────────────────────
@@ -225,6 +225,10 @@ output SQL_SERVER string = sql.outputs.fullyQualifiedDomainName
 
 @description('SQL Database name')
 output SQL_DATABASE string = sql.outputs.databaseName
+
+output AZURE_SQL_SERVER_NAME string = sql.outputs.resourceName
+output AZURE_SQL_ADMIN_OBJECT_ID string = principalId
+output AZURE_CONTAINER_APP_PRINCIPAL_ID string = containerApps.outputs.principalId
 
 @description('Application Insights connection string')
 output APPLICATIONINSIGHTS_CONNECTION_STRING string = monitoring.outputs.appInsightsConnectionString

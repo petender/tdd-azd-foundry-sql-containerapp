@@ -1,12 +1,13 @@
-using Azure;
-using Azure.AI.Inference;
+using OpenAI;
+using System.ClientModel.Primitives;
+using OpenAI.Chat;
 using Azure.Identity;
 
 namespace LogisticsApp.Services;
 
 public class AiFoundryService
 {
-    private readonly ChatCompletionsClient? _client;
+    private readonly ChatClient? _client;
     private readonly string _modelDeployment;
     private readonly ILogger<AiFoundryService> _logger;
 
@@ -17,10 +18,12 @@ public class AiFoundryService
         var endpoint = config["AI_FOUNDRY_ENDPOINT"];
         if (!string.IsNullOrEmpty(endpoint))
         {
-            _client = new ChatCompletionsClient(
-                new Uri(endpoint),
-                new DefaultAzureCredential(),
-                new AzureAIInferenceClientOptions());
+#pragma warning disable OPENAI001
+            _client = new ChatClient(
+                _modelDeployment,
+                new BearerTokenPolicy(new DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"),
+                new OpenAIClientOptions { Endpoint = new Uri($"{endpoint.TrimEnd('/')}/openai/v1/") });
+#pragma warning restore OPENAI001
         }
         else
         {
@@ -43,22 +46,17 @@ public class AiFoundryService
             delays, exceptions, and delivery estimates. Be direct and professional.
             """;
 
-        var request = new ChatCompletionsOptions
+        var messages = new ChatMessage[]
         {
-            Model = _modelDeployment,
-            Messages =
-            {
-                new ChatRequestSystemMessage(systemPrompt),
-                new ChatRequestUserMessage(userQuestion)
-            },
-            MaxTokens = 300,
-            Temperature = 0.3f
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userQuestion)
         };
+        var options = new ChatCompletionOptions { MaxOutputTokenCount = 5000 };
 
         try
         {
-            var response = await _client.CompleteAsync(request);
-            return response.Value.Content ?? "No response from AI.";
+            var response = await _client.CompleteChatAsync(messages, options);
+            return response.Value.Content.FirstOrDefault()?.Text ?? "No response from AI.";
         }
         catch (Exception ex)
         {
